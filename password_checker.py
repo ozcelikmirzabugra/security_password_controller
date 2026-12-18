@@ -1,12 +1,14 @@
 """
-Şifre Güvenlik Kontrolcüsü - Aşama 1
-Bir şifrenin gücünü ölçer: uzunluk, karakter çeşitliliği, entropi
-ve tahmini kırılma süresi.
+Şifre Güvenlik Kontrolcüsü
+Aşama 1: uzunluk, karakter çeşitliliği, entropi ve kırılma süresi.
+Aşama 2: yaygın şifre ve zayıf kalıp tespiti (kalip_kontrol.py).
 """
 
 import math
 import string
 from getpass import getpass
+
+from kalip_kontrol import kalip_analizi
 
 # Saldırganın saniyede deneyebileceği tahmini şifre sayısı
 # (güçlü bir GPU ile hızlı bir hash'e karşı çevrimdışı saldırı varsayımı)
@@ -108,7 +110,12 @@ def sifre_kontrol_et(sifre: str) -> dict:
     """Tüm analizleri yapıp sonuçları tek bir sözlükte toplar."""
     analiz = karakter_analizi(sifre)
     entropi = entropi_hesapla(sifre)
+    kalip = kalip_analizi(sifre)
+    # Kalıp bulunduysa entropi, saldırganın gerçek işine göre düşürülür
+    if kalip["tavan"] is not None:
+        entropi = min(entropi, kalip["tavan"])
     return {
+        "uyarilar": kalip["uyarilar"],
         "uzunluk": len(sifre),
         "analiz": analiz,
         "entropi": entropi,
@@ -130,6 +137,10 @@ def rapor_yazdir(sonuc: dict) -> None:
     print(f"Entropi        : {sonuc['entropi']:.1f} bit")
     print(f"Seviye         : {sonuc['seviye']}")
     print(f"Kırılma süresi : {sonuc['kirilma_suresi']}")
+    if sonuc["uyarilar"]:
+        print("\nUyarılar:")
+        for u in sonuc["uyarilar"]:
+            print(f"  ! {u}")
     if sonuc["oneriler"]:
         print("\nÖneriler:")
         for o in sonuc["oneriler"]:
