@@ -167,7 +167,7 @@ def rapor_yazdir(sonuc: dict) -> None:
 def uretici_menu() -> None:
     print("\n1) Rastgele şifre (16 karakter)")
     print("2) Parola cümlesi (5 kelime, ezberlemesi kolay)")
-    secim = input("Seçim: ").strip()
+    secim = input("Seçim (1 veya 2): ").strip()
     if secim == "1":
         sifre = sifre_uret(16)
         print(f"\nŞifre   : {sifre}")
@@ -178,7 +178,8 @@ def uretici_menu() -> None:
         # Karakter bazlı formül burada yanıltır; kelime bazlı gerçek değeri göster
         print(f"Entropi : {parola_entropisi(5):.1f} bit (saldırgan listeyi bilse bile)")
     else:
-        print("Geçersiz seçim.")
+        print("Geçersiz seçim: sadece 1 veya 2 yaz.")
+        print("Kendi yazdığın bir şifreyi denemek istiyorsan ana menüde [1] Şifre kontrol et'i seç.")
 
 
 def main():
