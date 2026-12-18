@@ -4,7 +4,12 @@ Tkinter arayüzü (Python ile birlikte gelir, ekstra kurulum yok).
 Çalıştırma:  python3 gui.py
 """
 
+import os
 import threading
+
+# macOS'un eski sistem Tk sürümünün uyarısını gizler (tkinter'dan önce ayarlanmalı)
+os.environ.setdefault("TK_SILENCE_DEPRECATION", "1")
+
 import tkinter as tk
 from tkinter import ttk
 
