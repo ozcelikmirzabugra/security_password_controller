@@ -1,0 +1,151 @@
+"""
+Şifre Güvenlik Kontrolcüsü - Aşama 1
+Bir şifrenin gücünü ölçer: uzunluk, karakter çeşitliliği, entropi
+ve tahmini kırılma süresi.
+"""
+
+import math
+import string
+from getpass import getpass
+
+# Saldırganın saniyede deneyebileceği tahmini şifre sayısı
+# (güçlü bir GPU ile hızlı bir hash'e karşı çevrimdışı saldırı varsayımı)
+TAHMIN_PER_SANIYE = 10_000_000_000
+
+
+def karakter_analizi(sifre: str) -> dict:
+    """Şifrede hangi karakter türlerinin bulunduğunu döndürür."""
+    return {
+        "kucuk_harf": any(c in string.ascii_lowercase for c in sifre),
+        "buyuk_harf": any(c in string.ascii_uppercase for c in sifre),
+        "rakam": any(c in string.digits for c in sifre),
+        "sembol": any(c in string.punctuation for c in sifre),
+        "diger": any(not c.isascii() or c.isspace() for c in sifre),  # ç, ş, boşluk vb.
+    }
+
+
+def havuz_boyutu(analiz: dict) -> int:
+    """Kullanılan karakter türlerine göre olası karakter havuzunun büyüklüğü."""
+    boyut = 0
+    if analiz["kucuk_harf"]:
+        boyut += 26
+    if analiz["buyuk_harf"]:
+        boyut += 26
+    if analiz["rakam"]:
+        boyut += 10
+    if analiz["sembol"]:
+        boyut += 32
+    if analiz["diger"]:
+        boyut += 20
+    return boyut
+
+
+def entropi_hesapla(sifre: str) -> float:
+    """
+    Entropi (bit) = uzunluk * log2(havuz boyutu)
+    Her bit, tahmin edilmesi gereken olasılık sayısını ikiye katlar.
+    """
+    havuz = havuz_boyutu(karakter_analizi(sifre))
+    if havuz == 0:
+        return 0.0
+    return len(sifre) * math.log2(havuz)
+
+
+def sure_formatla(saniye: float) -> str:
+    """Saniyeyi okunabilir bir süreye çevirir."""
+    if saniye < 1:
+        return "anında"
+    birimler = [
+        ("yıl", 365 * 24 * 3600),
+        ("gün", 24 * 3600),
+        ("saat", 3600),
+        ("dakika", 60),
+        ("saniye", 1),
+    ]
+    for ad, deger in birimler:
+        if saniye >= deger:
+            miktar = saniye / deger
+            if ad == "yıl" and miktar > 1_000_000:
+                return "milyonlarca yıldan fazla"
+            return f"yaklaşık {miktar:,.0f} {ad}"
+    return "anında"
+
+
+def kirilma_suresi(entropi: float) -> str:
+    """Ortalama olarak olasılıkların yarısı denendiğinde şifre bulunur."""
+    tahmin_sayisi = 2 ** entropi / 2
+    return sure_formatla(tahmin_sayisi / TAHMIN_PER_SANIYE)
+
+
+def seviye_belirle(entropi: float) -> str:
+    if entropi < 28:
+        return "Çok zayıf"
+    if entropi < 36:
+        return "Zayıf"
+    if entropi < 60:
+        return "Orta"
+    if entropi < 80:
+        return "Güçlü"
+    return "Çok güçlü"
+
+
+def oneriler(sifre: str, analiz: dict) -> list:
+    liste = []
+    if len(sifre) < 12:
+        liste.append("En az 12 karakter kullan.")
+    if not analiz["buyuk_harf"]:
+        liste.append("Büyük harf ekle.")
+    if not analiz["kucuk_harf"]:
+        liste.append("Küçük harf ekle.")
+    if not analiz["rakam"]:
+        liste.append("Rakam ekle.")
+    if not analiz["sembol"]:
+        liste.append("Sembol ekle (!, @, # gibi).")
+    return liste
+
+
+def sifre_kontrol_et(sifre: str) -> dict:
+    """Tüm analizleri yapıp sonuçları tek bir sözlükte toplar."""
+    analiz = karakter_analizi(sifre)
+    entropi = entropi_hesapla(sifre)
+    return {
+        "uzunluk": len(sifre),
+        "analiz": analiz,
+        "entropi": entropi,
+        "seviye": seviye_belirle(entropi),
+        "kirilma_suresi": kirilma_suresi(entropi),
+        "oneriler": oneriler(sifre, analiz),
+    }
+
+
+def rapor_yazdir(sonuc: dict) -> None:
+    isaret = lambda var: "✓" if var else "✗"
+    a = sonuc["analiz"]
+    print("\n--- Şifre Raporu ---")
+    print(f"Uzunluk        : {sonuc['uzunluk']}")
+    print(f"Küçük harf     : {isaret(a['kucuk_harf'])}")
+    print(f"Büyük harf     : {isaret(a['buyuk_harf'])}")
+    print(f"Rakam          : {isaret(a['rakam'])}")
+    print(f"Sembol         : {isaret(a['sembol'])}")
+    print(f"Entropi        : {sonuc['entropi']:.1f} bit")
+    print(f"Seviye         : {sonuc['seviye']}")
+    print(f"Kırılma süresi : {sonuc['kirilma_suresi']}")
+    if sonuc["oneriler"]:
+        print("\nÖneriler:")
+        for o in sonuc["oneriler"]:
+            print(f"  - {o}")
+
+
+def main():
+    print("Şifre Güvenlik Kontrolcüsü (çıkmak için boş bırakıp Enter)")
+    while True:
+        # getpass, yazılan şifreyi ekranda göstermez
+        sifre = getpass("\nŞifre: ")
+        if not sifre:
+            print("Görüşürüz!")
+            break
+        rapor_yazdir(sifre_kontrol_et(sifre))
+
+
+if __name__ == "__main__":
+    main()
