@@ -3,6 +3,7 @@
 Aşama 1: uzunluk, karakter çeşitliliği, entropi ve kırılma süresi.
 Aşama 2: yaygın şifre ve zayıf kalıp tespiti (kalip_kontrol.py).
 Aşama 3: Have I Been Pwned sızıntı kontrolü (sizinti_kontrol.py).
+Aşama 4: güçlü şifre ve parola cümlesi üretici (sifre_uretici.py).
 """
 
 import math
@@ -11,6 +12,7 @@ from getpass import getpass
 
 from kalip_kontrol import kalip_analizi
 from sizinti_kontrol import sizinti_sayisi
+from sifre_uretici import parola_cumlesi_uret, parola_entropisi, sifre_uret
 
 # Saldırganın saniyede deneyebileceği tahmini şifre sayısı
 # (güçlü bir GPU ile hızlı bir hash'e karşı çevrimdışı saldırı varsayımı)
@@ -162,15 +164,38 @@ def rapor_yazdir(sonuc: dict) -> None:
             print(f"  - {o}")
 
 
+def uretici_menu() -> None:
+    print("\n1) Rastgele şifre (16 karakter)")
+    print("2) Parola cümlesi (5 kelime, ezberlemesi kolay)")
+    secim = input("Seçim: ").strip()
+    if secim == "1":
+        sifre = sifre_uret(16)
+        print(f"\nŞifre   : {sifre}")
+        print(f"Entropi : {entropi_hesapla(sifre):.1f} bit")
+    elif secim == "2":
+        parola = parola_cumlesi_uret(5)
+        print(f"\nParola  : {parola}")
+        # Karakter bazlı formül burada yanıltır; kelime bazlı gerçek değeri göster
+        print(f"Entropi : {parola_entropisi(5):.1f} bit (saldırgan listeyi bilse bile)")
+    else:
+        print("Geçersiz seçim.")
+
+
 def main():
-    print("Şifre Güvenlik Kontrolcüsü (çıkmak için boş bırakıp Enter)")
+    print("Şifre Güvenlik Kontrolcüsü")
     while True:
-        # getpass, yazılan şifreyi ekranda göstermez
-        sifre = getpass("\nŞifre: ")
-        if not sifre:
+        print("\n[1] Şifre kontrol et  [2] Şifre üret  [Enter] Çık")
+        secim = input("> ").strip()
+        if secim == "1":
+            # getpass, yazılan şifreyi ekranda göstermez
+            sifre = getpass("Şifre: ")
+            if sifre:
+                rapor_yazdir(sifre_kontrol_et(sifre))
+        elif secim == "2":
+            uretici_menu()
+        elif secim == "":
             print("Görüşürüz!")
             break
-        rapor_yazdir(sifre_kontrol_et(sifre))
 
 
 if __name__ == "__main__":

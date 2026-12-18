@@ -26,3 +26,8 @@ python3 password_checker.py
 - **k-anonymity:** Yalnızca SHA-1 hash'in ilk 5 karakteri gönderilir; şifre bilgisayardan çıkmaz
 - Yanıt boyutundan bilgi sızmaması için `Add-Padding` başlığı kullanılır
 - İnternet yoksa araç çalışmaya devam eder, yalnızca bu kontrol atlanır
+
+## Aşama 4: Şifre üretici
+- `secrets` modülü ile kriptografik olarak güvenli rastgelelik (`random` değil)
+- Rastgele şifre: her karakter türünden en az bir tane, karışan karakterler (`l`, `1`, `O`, `0`) hariç
+- Parola cümlesi: [EFF Diceware](https://www.eff.org/dice) listesinden 5 kelime (~68 bit), ezberlemesi kolay
