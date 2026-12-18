@@ -2,6 +2,7 @@
 Şifre Güvenlik Kontrolcüsü
 Aşama 1: uzunluk, karakter çeşitliliği, entropi ve kırılma süresi.
 Aşama 2: yaygın şifre ve zayıf kalıp tespiti (kalip_kontrol.py).
+Aşama 3: Have I Been Pwned sızıntı kontrolü (sizinti_kontrol.py).
 """
 
 import math
@@ -9,6 +10,7 @@ import string
 from getpass import getpass
 
 from kalip_kontrol import kalip_analizi
+from sizinti_kontrol import sizinti_sayisi
 
 # Saldırganın saniyede deneyebileceği tahmini şifre sayısı
 # (güçlü bir GPU ile hızlı bir hash'e karşı çevrimdışı saldırı varsayımı)
@@ -106,7 +108,7 @@ def oneriler(sifre: str, analiz: dict) -> list:
     return liste
 
 
-def sifre_kontrol_et(sifre: str) -> dict:
+def sifre_kontrol_et(sifre: str, cevrimici: bool = True) -> dict:
     """Tüm analizleri yapıp sonuçları tek bir sözlükte toplar."""
     analiz = karakter_analizi(sifre)
     entropi = entropi_hesapla(sifre)
@@ -114,12 +116,19 @@ def sifre_kontrol_et(sifre: str) -> dict:
     # Kalıp bulunduysa entropi, saldırganın gerçek işine göre düşürülür
     if kalip["tavan"] is not None:
         entropi = min(entropi, kalip["tavan"])
+    sizinti = sizinti_sayisi(sifre) if cevrimici else None
+    seviye = seviye_belirle(entropi)
+    if sizinti:
+        # Sızmış bir şifre, ne kadar karmaşık olursa olsun saldırı listelerindedir
+        entropi = min(entropi, 10.0)
+        seviye = "Sızdırılmış - kullanma!"
     return {
         "uyarilar": kalip["uyarilar"],
         "uzunluk": len(sifre),
         "analiz": analiz,
         "entropi": entropi,
-        "seviye": seviye_belirle(entropi),
+        "seviye": seviye,
+        "sizinti": sizinti,
         "kirilma_suresi": kirilma_suresi(entropi),
         "oneriler": oneriler(sifre, analiz),
     }
@@ -136,6 +145,12 @@ def rapor_yazdir(sonuc: dict) -> None:
     print(f"Sembol         : {isaret(a['sembol'])}")
     print(f"Entropi        : {sonuc['entropi']:.1f} bit")
     print(f"Seviye         : {sonuc['seviye']}")
+    if sonuc["sizinti"] is None:
+        print("Sızıntı        : kontrol edilemedi (internet bağlantısı?)")
+    elif sonuc["sizinti"] > 0:
+        print(f"Sızıntı        : {sonuc['sizinti']:,} kez sızıntılarda görüldü!")
+    else:
+        print("Sızıntı        : bilinen sızıntılarda bulunamadı ✓")
     print(f"Kırılma süresi : {sonuc['kirilma_suresi']}")
     if sonuc["uyarilar"]:
         print("\nUyarılar:")

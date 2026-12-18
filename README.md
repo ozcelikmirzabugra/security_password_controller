@@ -20,3 +20,9 @@ python3 password_checker.py
 - Ardışık (`1234`, `qwer`) ve tekrar eden (`aaaa`) karakterler
 - Yıl kalıpları (`1905`, `2024`)
 - Kalıp bulunursa entropi gerçekçi değere düşürülür
+
+## Aşama 3: Sızıntı kontrolü
+- [Have I Been Pwned](https://haveibeenpwned.com/API/v3#PwnedPasswords) Pwned Passwords API
+- **k-anonymity:** Yalnızca SHA-1 hash'in ilk 5 karakteri gönderilir; şifre bilgisayardan çıkmaz
+- Yanıt boyutundan bilgi sızmaması için `Add-Padding` başlığı kullanılır
+- İnternet yoksa araç çalışmaya devam eder, yalnızca bu kontrol atlanır
